@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Quiz CIPA — Game Edition</title>
+
+<style>
+:root{
+  --accent:#ffcc00;
+  --accent-dark:#c48f00;
+  --card-bg: rgba(0,0,0,0.56);
+  --card-bg-light: rgba(255,255,255,0.92);
+  --text:#fff;
+  --text-dark:#0b0b0b;
+  --muted: rgba(255,255,255,0.85);
+  --muted-dark: rgba(0,0,0,0.6);
+  font-family:"Segoe UI",Roboto,Arial,sans-serif;
+  --shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+html,body{height:100%;margin:0;background:#000;color:var(--text);}
+
+/* THEME: dark by default, light when .theme-light on body */
+body.theme-light{
+  background: linear-gradient(180deg,#f5f7fb,#e9eef8);
+  color:var(--text-dark);
+}
+body.theme-light .card{ background: var(--card-bg-light); box-shadow: 0 6px 18px rgba(4,11,30,0.06);}
+body.theme-light .logo{border-color: rgba(0,0,0,0.08);}
+body.theme-light .ghost{border-color: rgba(0,0,0,0.12); color:var(--muted-dark);}
+
+/* 🔥 FUNDO ANIMADO */
+body{
+  background-image:url("data:image/svg+xml;base64,PHN2ZyB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJz48cmVjdCB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgZmlsbD0nIzAxMTFhZicvPjxjaXJjbGUgY3g9JzE1JyBjeT0nNzUnIHI9JzQnIGZpbGw9JyNmZjY2MDAnLz48Y2lyY2xlIGN4PSc1MCcgY3k9JzUwJyByPSc0JyBmaWxsPScjZjdiNjAwJy8+PHJlY3QgeD0nNjUnIHk9JzEwJyB3aWR0aD0nMTAnIGhlaWdodD0nNDAnIGZpbGw9JyMwMzA1MjAnLz48L3N2Zz4=");
+  background-repeat:repeat;
+  background-size:600px auto;
+  background-position:0 0;
+  animation:pan 24s linear infinite;
+}
+@keyframes pan{from{background-position:0 0;}to{background-position:-900px 0;}}
+
+/* Transições entre telas */
+.screen{display:none;opacity:0;transform:translateY(10px);transition:opacity .45s ease, transform .45s ease;}
+.screen.show{display:block;opacity:1;transform:translateY(0);}
+
+/* Layout */
+.container{
+  max-width:960px;margin:0 auto;padding:16px;width:100%;box-sizing:border-box;
+}
+
+.header{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.logo{
+  width:68px;height:68px;border-radius:12px;
+  background:linear-gradient(#fff,#eee);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:26px;color:#c0392b;
+  border:3px solid rgba(255,255,255,0.6);
+  box-shadow:0 8px 24px rgba(0,0,0,0.35);
+}
+
+.card{
+  background:var(--card-bg);
+  padding:16px;
+  border-radius:14px;
+  backdrop-filter:blur(4px);
+  box-shadow:var(--shadow);
+  margin-top:18px;
+}
+
+.controls{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+input[type="text"],select{
+  padding:10px;
+  border-radius:8px;
+  border:1px solid rgba(255,255,255,0.15);
+  background:rgba(255,255,255,0.06);
+  color:var(--text);
+  font-size:16px;
+}
+
+/* ===== BOTÕES COM ANIMAÇÃO ===== */
+button{transition:transform .12s cubic-bezier(.2,.9,.3,1), box-shadow .12s ease;}
+button:active{transform:scale(0.96);box-shadow:none !important;}
+
+button.primary{
+  background:var(--accent);
+  border:none;
+  padding:12px 16px;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:700;
+  box-shadow:0 6px var(--accent-dark);
+  font-size:16px;
+}
+button.ghost{
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.14);
+  padding:10px 14px;
+  border-radius:8px;
+  color:var(--muted);
+  cursor:pointer;
+  font-size:15px;
+}
+
+/* meta / progress */
+.meta{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.progress{
+  height:10px;background:rgba(255,255,255,0.08);
+  border-radius:10px;overflow:hidden;flex:1;
+}
+.progress i{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,#ffb03b,#ffd76a);
+  display:block;transition:width 1s linear;
+}
+
+/* pergunta e alternativas */
+.question{font-size:20px;margin-top:12px;}
+
+.choices{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:12px;
+}
+@media(max-width:650px){
+  .choices{grid-template-columns:1fr;}
+}
+
+.choice{
+  background:rgba(255,255,255,0.07);
+  padding:16px;
+  border-radius:10px;
+  min-height:60px;
+  border:1px solid transparent;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  font-size:16px;
+  transition:transform .16s ease, background .18s ease, border-color .18s ease;
+  user-select:none;
+}
+.choice:hover{ transform:translateY(-4px); }
+
+.choice.disabled{opacity:0.6;cursor:default;pointer-events:none;}
+.choice.correct{background:rgba(34,197,94,0.28);border-color:rgba(34,197,94,0.45);animation:correctPulse .45s ease;}
+.choice.wrong{background:rgba(239,68,68,0.22);border-color:rgba(239,68,68,0.45);animation:wrongShake .45s ease;}
+
+@keyframes correctPulse{0%{transform:scale(1);}50%{transform:scale(1.08);}100%{transform:scale(1);}}
+@keyframes wrongShake{0%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}100%{transform:translateX(0);}}
+
+/* stronger visual feedback */
+.flash-correct{
+  box-shadow:0 10px 40px rgba(34,197,94,0.25);
+  transform:scale(1.04);
+}
+.flash-wrong{
+  box-shadow:0 10px 40px rgba(239,68,68,0.18);
+  transform:scale(0.98);
+}
+
+.explain{
+  margin-top:12px;
+  background:rgba(255,255,255,0.05);
+  padding:12px;border-radius:8px;
+  font-size:15px;color:var(--muted);
+}
+
+.footer{
+  margin-top:18px;text-align:center;
+  color:rgba(255,255,255,0.8);font-size:13px;
+}
+
+/* extra small helpers */
+.hidden{display:none;}
+.center{display:flex;align-items:center;justify-content:center;gap:8px;}
+.small{font-size:13px;color:var(--muted);}
+
+/* tiny responsive */
+@media(max-width:480px){
+  .controls{flex-direction:column;align-items:stretch;}
+  input[type="text"],select{width:100%;}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- ===================== LOBBY ===================== -->
+<div id="lobby" class="card screen show">
+  <div class="header">
+    <div class="logo">Q</div>
+    <div>
+      <div class="title" style="font-size:22px;font-weight:700">Quiz CIPA — Game Edition</div>
+      <div style="font-size:13px;color:var(--muted)">15s por pergunta · Top 5 local · 10 perguntas por nível</div>
+    </div>
+  </div>
+
+  <div style="margin-top:12px" class="controls">
+    <label>Nome</label>
+    <input id="playerName" type="text" value="Player" maxlength="24">
+
+    <label>Nível</label>
+    <select id="levelSelect">
+      <option value="easy">Fácil (x1)</option>
+      <option value="medium">Médio (x1.5)</option>
+      <option value="hard">Difícil (x2)</option>
+    </select>
+
+    <label class="small">Modo sem tempo</label>
+    <input id="noTimeMode" type="checkbox" title="Desative o timer para treino">
+
+    <button class="primary" id="startBtn">Jogar</button>
+    <button class="ghost" id="rankBtn">Ver Ranking</button>
+    <button class="ghost" id="resetRank">Resetar Ranking</button>
+  </div>
+
+  <div style="margin-top:8px;font-size:13px;color:var(--muted)">
+    O jogo usa sons gerados no navegador — ajuste seu volume / ative música se desejar.
+    <div style="margin-top:8px;" class="center">
+      <label style="font-size:13px;color:var(--muted)">Tema</label>
+      <button id="toggleTheme" class="ghost">Claro</button>
+      <label style="font-size:13px;color:var(--muted);margin-left:8px">Música de fundo</label>
+      <button id="toggleMusic" class="ghost">Ativar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== QUIZ ===================== -->
+<div id="quizArea" class="card screen" style="display:none">
+  <div class="meta">
+    <div>
+      <div class="score">Pontuação: <span id="score">0</span></div>
+      <div style="font-size:13px;color:var(--muted)">Pergunta <span id="qIndex">0</span>/10</div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;width:100%;max-width:360px">
+      <div style="font-size:14px">Tempo</div>
+      <div class="progress"><i id="progressBar"></i></div>
+      <div id="timeLeft" style="min-width:48px;text-align:right">15s</div>
+    </div>
+  </div>
+
+  <div class="question" id="questionText">...</div>
+  <div class="choices" id="choicesContainer"></div>
+  <div class="explain hidden" id="explainBox"></div>
+
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <button class="ghost" id="nextBtn" style="display:none">Próxima</button>
+    <button class="ghost" id="quitBtn">Sair</button>
+  </div>
+</div>
+
+<!-- ===================== FIM ===================== -->
+<div id="endArea" class="card screen" style="display:none">
+  <h3>Fim do jogo</h3>
+  <p>Sua pontuação: <strong id="finalScore">0</strong></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="primary" id="playAgain">Jogar novamente</button>
+    <button class="ghost" id="showRankEnd">Ver ranking</button>
+  </div>
+</div>
+
+<!-- ===================== RANKING ===================== -->
+<div id="rankingModal" class="card screen" style="display:none">
+  <h3>Ranking Top 5</h3>
+  <ol id="rankingList"></ol>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <button class="ghost" id="closeRank">Voltar</button>
+  </div>
+</div>
+
+<div class="footer">Desenvolvido — Perguntas de CIPA (uso educacional)</div>
+</div>
+
+<script>
+/* ================================
+   PERGUNTAS (mantive suas arrays originais)
+   agora com geração automática de alternativa D mais inteligente
+   e todas as melhorias solicitadas
+   ================================ */
+
+/* --- suas listas originais (A, B, C) --- */
+const easy = [
+  {q:"O que significa CIPA?",choices:["Comissão Interna de Prevenção de Acidentes","Centro Integrado de Proteção Ambiental","Controle Interno de Procedimentos Administrativos"],a:0,explain:"CIPA = Comissão Interna de Prevenção de Acidentes."},
+  {q:"Qual o objetivo principal da CIPA?",choices:["Prevenir acidentes e doenças do trabalho","Gerir recursos humanos","Controlar jornada"],a:0,explain:"O objetivo é identificar riscos e propor medidas de prevenção."},
+  {q:"Quem participa da CIPA?",choices:["Representantes dos empregados e do empregador","Somente terceirizados","Apenas o RH"],a:0,explain:"A CIPA é formada por representantes eleitos e indicados."},
+  {q:"A CIPA atua em qual área?",choices:["Segurança e saúde no trabalho","Marketing","Financeiro"],a:0,explain:"A CIPA trabalha com prevenção e saúde ocupacional."},
+  {q:"O que é EPI?",choices:["Equipamento de Proteção Individual","Empresa de Proteção Interna","Estudo de Proteção Industrial"],a:0,explain:"EPI é Equipamento de Proteção Individual."},
+  {q:"Qual item é EPI?",choices:["Capacete","Mesa","Computador"],a:0,explain:"Capacete é EPI de proteção da cabeça."},
+  {q:"Mapa de riscos serve para:",choices:["Identificar riscos por setor","Decorar o ambiente","Controlar vendas"],a:0,explain:"Mapa de riscos identifica perigos do ambiente."},
+  {q:"Treinamentos de segurança devem ser:",choices:["Contínuos e registrados","Opcionais e esporádicos","Somente por e-mail"],a:0,explain:"Devem ser contínuos e devidamente registrados."},
+  {q:"Quem deve usar EPI?",choices:["O trabalhador exposto ao risco","Ninguém","Visitantes apenas"],a:0,explain:"Quem está exposto ao risco deve usar EPI."},
+  {q:"A sinalização de segurança serve para:",choices:["Orientar e alertar sobre riscos","Enfeitar","Substituir EPI"],a:0,explain:"Orienta sobre riscos, rotas e procedimentos."}
+];
+
+const medium = [
+  {q:"Qual Norma trata da CIPA?",choices:["NR-5","NR-6","NR-35"],a:0,explain:"NR-5 regula a CIPA."},
+  {q:"Duração do mandato da CIPA?",choices:["1 ano","2 anos","3 meses"],a:0,explain:"Mandato costuma ser de 1 ano."},
+  {q:"Quem designa representantes do empregador?",choices:["A empresa","O sindicato","Os empregados"],a:0,explain:"Indicação feita pela empresa."},
+  {q:"O que é PPRA?",choices:["Programa de Prevenção de Riscos Ambientais","Plano de Recursos Administrativos","Programa de Pagamento"],a:0,explain:"PPRA = prevenção de riscos ambientais."},
+  {q:"O que é LTCAT?",choices:["Laudo Técnico de Condições Ambientais","Livro Técnico de Acidentes","Lista de Controle"],a:0,explain:"Avalia agentes nocivos no ambiente."},
+  {q:"O que é APR?",choices:["Análise Preliminar de Risco","Avaliação Remota","Análise Receita"],a:0,explain:"APR identifica riscos antes da atividade."},
+  {q:"O que é CAT?",choices:["Comunicação de Acidente de Trabalho","Controle de Ativos","Certificado Técnico"],a:0,explain:"CAT comunica acidente ao INSS."},
+  {q:"EPC significa:",choices:["Equipamento de Proteção Coletiva","Equipe Civil","Estudo Preventivo"],a:0,explain:"Proteção coletiva do ambiente."},
+  {q:"Instrumento para medir ruído:",choices:["Decibelímetro","Termômetro","Anemômetro"],a:0,explain:"Decibelímetro mede pressão sonora."},
+  {q:"Quem investiga acidentes internamente?",choices:["CIPA e SESMT","Marketing","Financeiro"],a:0,explain:"CIPA + SESMT propõem melhorias."}
+];
+
+const hard = [
+  {q:"NR do trabalho em altura?",choices:["NR-35","NR-12","NR-6"],a:0,explain:"NR-35 trata do trabalho em altura."},
+  {q:"LTCAT caracteriza:",choices:["Agentes nocivos","Folha pagamento","Cargos"],a:0,explain:"Avalia agentes nocivos."},
+  {q:"O que é perícia?",choices:["Investigação técnica","Relatório financeiro","Reunião"],a:0,explain:"Busca causas e responsabilidades."},
+  {q:"NR de máquinas:",choices:["NR-12","NR-10","NR-17"],a:0,explain:"NR-12 trata de máquinas."},
+  {q:"Risco grave exige:",choices:["Medidas imediatas","Ignorar","Postar online"],a:0,explain:"Ação imediata."},
+  {q:"Quem assessora a CIPA?",choices:["SESMT","Financeiro","RH"],a:0,explain:"SESMT dá suporte técnico."},
+  {q:"Ficha de EPI registra:",choices:["Entrega e treinamento","Fabricante","Nada"],a:0,explain:"Entrega + treinamento."},
+  {q:"Princípio da precaução:",choices:["Previne mesmo com dúvida","Esperar provas","Afastar todos"],a:0,explain:"Prevenção mesmo sem certeza."},
+  {q:"Relatório de investigação contém:",choices:["Fatos, causas, medidas","Opiniões","Nada"],a:0,explain:"Fatos e medidas corretivas."},
+  {q:"Documento das condições ambientais:",choices:["LTCAT","CAT","PPRA"],a:0,explain:"LTCAT relata condições ambientais."}
+];
+
+/* =======================
+   ESTADO
+   ======================= */
+let state = {
+  level:"easy",
+  pool:[],
+  index:0,
+  score:0,
+  timer:null,
+  timeLeft:15,
+  player:"Player",
+  multiplier:1,
+  noTime:false
+};
+
+function $(id){ return document.getElementById(id); }
+function shuffle(a){ return a.sort(()=>Math.random()-.5); }
+
+/* =======================
+   SONS e MÚSICA via WebAudio
+   ======================= */
+let audioCtx=null;
+let musicNodes={osc:null,gain:null,enabled:false};
+
+function ensureAudio(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+}
+
+function beep(freq=440,dur=120, type='sine', vol=0.05){
+  ensureAudio();
+  const osc=audioCtx.createOscillator();
+  const gain=audioCtx.createGain();
+  gain.gain.value=vol;
+  osc.type=type;
+  osc.frequency.value=freq;
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start();
+  setTimeout(()=>{ try{ osc.stop(); }catch(e){} gain.disconnect(); },dur);
+}
+
+function playCorrect(){ beep(880,160,'sine',0.06); }
+function playWrong(){ beep(220,300,'square',0.06); }
+function playTimeout(){ beep(480,220,'sawtooth',0.04); }
+
+function playStartSound(){
+  ensureAudio();
+  // pequeno arp de inicio
+  beep(660,80,'sine',0.06);
+  setTimeout(()=>beep(880,70,'sine',0.06),90);
+  setTimeout(()=>beep(990,60,'sine',0.06),170);
+}
+
+function playNextSound(){
+  // som curto de avanço
+  beep(720,70,'triangle',0.04);
+}
+
+// vitória: melodia maior
+function playEndSound(){
+  ensureAudio();
+  const seq = [420, 540, 660, 840];
+  seq.forEach((f,i)=> setTimeout(()=> beep(f,120,'sine',0.06), i*140));
+}
+
+/* Música de fundo simples (patch sintetizador suave) */
+function startBackgroundMusic(){
+  ensureAudio();
+  if(musicNodes.enabled) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const filter = audioCtx.createBiquadFilter();
+  osc.type='sine';
+  osc.frequency.value=110; // base
+  filter.type='lowpass';
+  filter.frequency.value=800;
+  gain.gain.value=0.01;
+  osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  osc.start();
+  musicNodes = {osc, gain, filter, enabled:true};
+}
+
+function stopBackgroundMusic(){
+  if(!musicNodes.enabled) return;
+  try{
+    musicNodes.osc.stop();
+  }catch(e){}
+  musicNodes = {osc:null,gain:null,enabled:false};
+}
+
+/* =======================
+   RANKING
+   ======================= */
+
+const RANK_KEY="cipa_quiz_rank_v1";
+
+function loadRank(){ try{return JSON.parse(localStorage.getItem(RANK_KEY))||[]}catch{return[];} }
+function saveRank(v){ localStorage.setItem(RANK_KEY,JSON.stringify(v)); }
+
+function showRankingModal(){
+  const list=loadRank();
+  const box=$("rankingList"); 
+  box.innerHTML="";
+  if(!list.length){ 
+    box.innerHTML="<li>Nenhum registro</li>"; 
+  } else {
+    list.forEach((r,i)=>{
+      const li=document.createElement("li");
+      li.textContent=`${i+1}) ${r.name} — ${r.score} pts — ${new Date(r.when).toLocaleDateString()}`;
+      box.appendChild(li);
+    });
+  }
+  // abrir modal (aqui reutilizamos a tela do ranking)
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+  $("rankingModal").style.display="block";
+  setTimeout(()=> $("rankingModal").classList.add('show'),10);
+}
+
+function closeRankingModal(){
+  $("rankingModal").classList.remove('show');
+  setTimeout(()=> $("rankingModal").style.display="none",350);
+  // voltar ao lobby
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+  $("lobby").style.display="block";
+  setTimeout(()=> $("lobby").classList.add('show'),10);
+}
+
+/* =======================
+   FUNÇÃO: Gerar alternativa D mais inteligente
+   ======================= */
+function gerarAlternativaD(qObj){
+  const modelos = [
+    "Nenhuma das anteriores",
+    "Medida não prevista na NR aplicável",
+    "Procedimento genérico não aplicável",
+    "Ação que contraria as normas de segurança",
+    "Recomendação administrativa não técnica"
+  ];
+  try{
+    // extrair palavras-chave da pergunta/resposta correta
+    const text = qObj.q + " " + (qObj.choices && qObj.choices[qObj.a] ? qObj.choices[qObj.a] : "");
+    const words = text.toLowerCase().replace(/[^a-zãâáàéêíóôõúç0-9 ]/g,'').split(/\s+/).filter(w=>w.length>3);
+    const pick = words[Math.floor(Math.random()*words.length)] || "";
+    const templates = [
+      `Ação relacionada a ${pick}`,
+      `Medida de ${pick} inexistente`,
+      `Aproximação de ${pick} sem relação`,
+      `${pick} como procedimento principal`
+    ];
+    const pool = modelos.concat(templates);
+    // escolher evitando duplicação
+    let candidate = pool[Math.floor(Math.random()*pool.length)];
+    const exists = qObj.choices || [];
+    let attempts=0;
+    while((exists.includes(candidate) || candidate===qObj.choices[qObj.a]) && attempts<10){
+      candidate = pool[Math.floor(Math.random()*pool.length)];
+      attempts++;
+    }
+    return candidate;
+  }catch(e){
+    return modelos[Math.floor(Math.random()*modelos.length)];
+  }
+}
+
+/* =======================
+   GAME FLOW
+   ======================= */
+
+document.addEventListener("DOMContentLoaded",()=>{
+
+  // elements
+  const rankBtn = $("rankBtn");
+  const closeRankBtn = $("closeRank");
+  const resetRankBtn = $("resetRank");
+  const startBtn = $("startBtn");
+  const nextBtn = $("nextBtn");
+  const quitBtn = $("quitBtn");
+  const playAgainBtn = $("playAgain");
+  const showRankEndBtn = $("showRankEnd");
+  const toggleMusicBtn = $("toggleMusic");
+  const toggleThemeBtn = $("toggleTheme");
+  const noTimeCheckbox = $("noTimeMode");
+
+  // eventos
+  rankBtn.onclick=showRankingModal;
+  closeRankBtn.onclick=closeRankingModal;
+  resetRankBtn.onclick=()=>{ 
+    if(confirm("Resetar ranking?")){
+      localStorage.removeItem(RANK_KEY); 
+      alert("Ranking apagado."); 
+    }
+  };
+
+  startBtn.onclick=()=>{ 
+    state.player=$("playerName").value.trim()||"Player";
+    state.noTime = !!noTimeCheckbox.checked;
+    startGame($("levelSelect").value);
+  };
+
+  nextBtn.onclick=()=>{
+    state.index++;
+    state.index>=state.pool.length? endGame() : showQuestion();
+  };
+
+  quitBtn.onclick=()=>{
+    stopTimer();
+    // voltar ao lobby
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+    $("quizArea").style.display="none";
+    setTimeout(()=> $("lobby").style.display="block",10);
+    setTimeout(()=> $("lobby").classList.add('show'),20);
+  };
+
+  playAgainBtn.onclick=()=> {
+    // reiniciar jogo rapidamente mantendo lobby visible
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+    $("endArea").style.display="none";
+    // reset values in lobby
+    $("lobby").style.display="block";
+    setTimeout(()=> $("lobby").classList.add('show'),10);
+    // ensure playAgain remains visible next time (no hide)
+  };
+
+  showRankEndBtn.onclick=showRankingModal;
+
+  toggleMusicBtn.onclick=()=>{
+    if(musicNodes.enabled){
+      stopBackgroundMusic();
+      toggleMusicBtn.textContent="Ativar";
+    } else {
+      ensureAudio();
+      if(audioCtx.state==='suspended') audioCtx.resume();
+      startBackgroundMusic();
+      toggleMusicBtn.textContent="Desativar";
+    }
+  };
+
+  toggleThemeBtn.onclick=()=>{
+    if(document.body.classList.contains('theme-light')){
+      document.body.classList.remove('theme-light');
+      toggleThemeBtn.textContent='Claro';
+    } else {
+      document.body.classList.add('theme-light');
+      toggleThemeBtn.textContent='Escuro';
+    }
+  };
+
+  // permitir ativar áudio (alguns navegadores exigem interação)
+  document.body.addEventListener('click', ()=> {
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+  }, {once:true});
+
+});
+
+/* ============ GAME ============ */
+
+function startGame(level){
+  state.level=level;
+  state.index=0;
+  state.score=0;
+  $("score").textContent="0";
+  $("qIndex").textContent="0";
+
+  // set multiplier
+  if(level==='easy') state.multiplier=1;
+  if(level==='medium') state.multiplier=1.5;
+  if(level==='hard') state.multiplier=2;
+
+  // prepare pool and shuffle questions
+  state.pool = shuffle(
+    level==="easy"? easy.map(x=>Object.assign({},x)) :
+    level==="medium"? medium.map(x=>Object.assign({},x)) :
+    hard.map(x=>Object.assign({},x))
+  ).slice(0,10);
+
+  // ensure each question's choices array is copied (to avoid mutating original)
+  state.pool.forEach(q=>{
+    q.choices = Array.isArray(q.choices)? q.choices.slice() : [];
+    // if less than 4, generate alternatives now (so q.a refers to original index)
+    if(q.choices.length < 4){
+      while(q.choices.length < 4){
+        const alt = gerarAlternativaD(q);
+        if(!q.choices.includes(alt)) q.choices.push(alt);
+      }
+    } else if(q.choices.length > 4){
+      q.choices = q.choices.slice(0,4);
+    }
+  });
+
+  // prepare screens: hide lobby, show quiz
+  document.querySelectorAll('.screen').forEach(s=>{ s.classList.remove('show'); });
+  $("lobby").classList.remove('show');
+  setTimeout(()=> $("lobby").style.display="none",250);
+
+  // exibir quizArea com transição
+  $("quizArea").style.display="block";
+  setTimeout(()=> $("quizArea").classList.add('show'),20);
+
+  // play start sound & optionally resume music
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  playStartSound();
+
+  showQuestion();
+}
+
+/* showQuestion com embaralhamento robusto */
+function showQuestion(){
+  const q = state.pool[state.index];
+
+  $("qIndex").textContent = state.index + 1;
+  $("questionText").textContent = q.q;
+
+  const cont = $("choicesContainer");
+  cont.innerHTML = "";
+
+  // make local copy of choices and shuffle them
+  const options = q.choices.map((text, idx) => ({ text, originalIndex: idx }));
+  const shuffled = shuffle(options);
+
+  // compute shuffled correct index (q.a is original index of correct alternative)
+  const origCorrect = (typeof q.a === 'number') ? q.a : 0;
+  q._shuffledCorrect = shuffled.findIndex(o => o.originalIndex === origCorrect);
+
+  // create DOM choices
+  shuffled.forEach((opt, i) => {
+    const div = document.createElement("div");
+    div.className = "choice";
+    div.dataset.i = i;
+    div.innerHTML = `<strong>${String.fromCharCode(65+i)})</strong>&nbsp; ${opt.text}`;
+    div.onclick = onChoice;
+    cont.appendChild(div);
+  });
+
+  // Show/hide timer UI based on mode
+  if(state.noTime){
+    $("progressBar").style.width = "0%";
+    $("timeLeft").textContent = "—";
+    // stop any existing timer
+    stopTimer();
+  } else {
+    state.timeLeft = 15;
+    updateProgress();
+    updateTime();
+    startTimer();
+  }
+
+  $("nextBtn").style.display = "none";
+  $("explainBox").classList.add("hidden");
+  $("explainBox").textContent = "";
+
+  if(audioCtx) playNextSound();
+}
+
+function startTimer(){
+  stopTimer();
+  state.timer=setInterval(()=>{
+    state.timeLeft--;
+    updateTime();
+    if(state.timeLeft<=0){
+      stopTimer();
+      playTimeout();
+      reveal(null,"timeout");
+    }
+  },1000);
+}
+
+function stopTimer(){
+  if(state.timer){ clearInterval(state.timer); state.timer=null; }
+}
+
+function updateTime(){
+  $("timeLeft").textContent=state.noTime ? "—" : state.timeLeft+"s";
+  updateProgress();
+}
+
+function updateProgress(){
+  if(state.noTime){
+    $("progressBar").style.width = "0%";
+  } else {
+    $("progressBar").style.width=(state.timeLeft/15*100)+"%";
+  }
+}
+
+function onChoice(e){
+  // ignore clicks if disabled
+  if(state.noTime===false && state.timeLeft<=0) return;
+  stopTimer();
+  reveal(Number(e.currentTarget.dataset.i),"choice");
+}
+
+/* reveal usando q._shuffledCorrect */
+function reveal(chosen,mode){
+  const q=state.pool[state.index];
+  const correct = q._shuffledCorrect;
+
+  const nodes=document.querySelectorAll(".choice");
+  nodes.forEach(el=>{
+    el.classList.add("disabled");
+  });
+
+  nodes.forEach((n,i)=>{
+    if(i===correct){
+      n.classList.add("correct","flash-correct");
+    }
+    if(mode==="choice" && i===chosen && chosen!==correct){
+      n.classList.add("wrong","flash-wrong");
+    }
+  });
+
+  const ex=$("explainBox");
+  if(mode==="choice" && chosen===correct){
+    // scoring: base 10 * multiplier, round
+    const pts = Math.round(10 * state.multiplier);
+    state.score+=pts;
+    $("score").textContent=state.score;
+    playCorrect();
+    ex.textContent=`Correto! +${pts} pts — ${q.explain}`;
+  }
+  else if(mode==="timeout"){
+    ex.textContent="Tempo esgotado! Resposta: "+String.fromCharCode(65+correct)+". "+q.explain;
+  }
+  else{
+    playWrong();
+    const correctText = nodes[correct] ? nodes[correct].textContent.replace(/^[A-Z]\)\s*/, '') : '';
+    ex.textContent="Errado. Resposta: "+String.fromCharCode(65+correct)+". "+(q.explain||'') + (correctText?(' ('+correctText+')'):'');
+  }
+
+  ex.classList.remove("hidden");
+  $("nextBtn").style.display="inline-block";
+}
+
+/* finaliza jogo e salva ranking Top5 */
+function endGame(){
+  stopTimer();
+  // esconder quiz e mostrar endArea
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+  $("quizArea").classList.remove('show');
+  setTimeout(()=> $("quizArea").style.display="none",240);
+
+  $("endArea").style.display="block";
+  setTimeout(()=> $("endArea").classList.add('show'),10);
+  $("finalScore").textContent=state.score;
+
+  // salvar ranking
+  const rank=loadRank();
+  rank.push({name:state.player,score:state.score,when:Date.now()});
+  rank.sort((a,b)=>b.score-a.score);
+  saveRank(rank.slice(0,5));
+
+  // tocar som final e mostrar ranking automaticamente
+  playEndSound();
+  setTimeout(()=> showRankingModal(),650);
+}
+
+/* ============ Extras: garantir botão 'Jogar novamente' sempre visível ============ */
+/* O botão existe no HTML e não é escondido em nenhuma rota; playAgain só manipula telas. */
+
+</script>
+</body>
+</html>
